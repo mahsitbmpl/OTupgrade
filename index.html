@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>OT Signature Wall</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#F4F8FF">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https:; worker-src 'self'; object-src 'none'; base-uri 'none'">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/marcellus.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/figtree-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="aura" aria-hidden="true"></div>
+
+<div id="kiosk">
+  <!-- 1. Welcome -->
+  <section class="screen welcome on" id="s-welcome">
+    <div class="w-top">
+      <div class="chips" data-chips></div>
+      <div class="w-tools">
+        <button class="ib" id="b-dark" aria-label="Switch between light and dark mode"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+        <button class="ib" id="b-admin" aria-label="Admin panel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></button>
+      </div>
+    </div>
+    <div class="w-main">
+      <div class="w-left">
+        <div class="logo-plate big"><img data-logo alt="Marengo Asia Hospitals - Humane by Practice"></div>
+        <h1 id="w-title"></h1>
+        <p class="w-sub" id="w-sub"></p>
+        <p class="w-date" id="w-date"></p>
+      </div>
+      <button class="sign-card" id="b-start">
+        <svg class="flourish" viewBox="0 0 420 170" aria-hidden="true"><path pathLength="1" d="M34 118C58 60 88 22 104 34c18 14-30 84-22 98 9 14 42-52 58-50 12 2-12 40 0 44 14 4 30-46 44-44 10 2-8 34 2 40 12 6 34-70 52-92 10-12 20-2 12 18-10 28-36 64-30 78 8 14 34-26 48-28 10 0-4 22 8 24 14 2 24-26 38-24 10 2 2 18 14 18 16 0 34-14 58-24"/></svg>
+        <span class="sc-line"></span>
+        <span class="sc-hint">Your message and signature will become part of the inauguration wall</span>
+        <span class="btn primary huge">Tap to Sign</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- shared header for steps -->
+  <header class="bar" id="bar">
+    <div class="logo-plate"><img data-logo alt="Marengo Asia Hospitals"></div>
+    <ol class="steps" id="steps"><li>Name</li><li>Message</li><li>Signature</li><li>Preview</li></ol>
+    <div class="chips" data-chips></div>
+    <button class="btn ghost" id="b-cancel">Cancel</button>
+  </header>
+
+  <!-- 2. Find name -->
+  <section class="screen step find" id="s-find">
+    <div class="find-top">
+      <label class="search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+        <input id="q" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type your name" aria-label="Search your name">
+        <button id="q-x" class="ib small" aria-label="Clear search" hidden>&times;</button></label>
+      <button class="btn" id="b-notlisted">My name isn’t here</button>
+    </div>
+    <div class="spec" id="spec"></div>
+    <div class="results" id="results" aria-live="polite"></div>
+    <div class="az" id="az"></div>
+  </section>
+
+  <!-- 2b. Walk-in -->
+  <section class="screen step walk" id="s-walk">
+    <div class="step-head"><div><h2>Add your name</h2><p>Type it, or write it with the pen exactly as you’d like it to appear.</p></div>
+      <div class="acts"><div class="seg" id="walk-mode"><button data-v="type" class="on">Type</button><button data-v="write">Handwrite</button></div>
+      <button class="btn ghost" id="walk-back">Back</button><button class="btn primary" id="walk-next">Next</button></div></div>
+    <div class="walk-type card" id="walk-type">
+      <label>Full name<input id="wn" type="text" autocomplete="off" maxlength="80" spellcheck="false"></label>
+      <label>Specialty<input id="ws" type="text" autocomplete="off" maxlength="80" spellcheck="false" list="spec-list"></label><datalist id="spec-list"></datalist>
+    </div>
+    <div class="walk-write" id="walk-write" hidden>
+      <div class="padwrap"><span class="cap">Name</span><div class="pad" id="pad-name"></div><button class="btn sm" data-clear="name">Clear</button></div>
+      <div class="padwrap"><span class="cap">Specialty</span><div class="pad" id="pad-spec"></div><button class="btn sm" data-clear="spec">Clear</button></div>
+    </div>
+  </section>
+
+  <!-- 3. Comment -->
+  <section class="screen step ink" id="s-comment">
+    <div class="step-head"><div><h2>Write your message</h2><p class="who"></p></div>
+      <div class="acts"><button class="btn" id="c-undo">Undo</button><button class="btn" id="c-clear">Clear</button><button class="btn ghost" id="c-back">Back</button><button class="btn primary" id="c-next">Next</button></div></div>
+    <div class="pad" id="pad-comment"><span class="ghosttext">Write here with the S&nbsp;Pen</span></div>
+  </section>
+
+  <!-- 4. Signature -->
+  <section class="screen step ink" id="s-signature">
+    <div class="step-head"><div><h2>Sign below</h2><p class="who"></p></div>
+      <div class="acts"><button class="btn" id="g-undo">Undo</button><button class="btn" id="g-clear">Clear</button><button class="btn ghost" id="g-back">Back</button><button class="btn primary" id="g-next">Preview</button></div></div>
+    <div class="pad" id="pad-signature"><span class="ghosttext">Sign here with the S&nbsp;Pen</span></div>
+  </section>
+
+  <!-- 5. Preview -->
+  <section class="screen step prev" id="s-preview">
+    <div class="step-head"><div><h2>Ready for the wall?</h2><p>This is exactly how your card will appear on the poster.</p></div>
+      <div class="acts"><button class="btn ghost" id="p-msg">Edit message</button><button class="btn ghost" id="p-sig">Edit signature</button><button class="btn primary" id="p-ok">Submit</button></div></div>
+    <div class="cardview" id="cardview"></div>
+  </section>
+
+  <!-- 6. Thank you -->
+  <section class="screen thanks" id="s-thanks">
+    <canvas id="confetti" aria-hidden="true"></canvas>
+    <div class="logo-plate"><img data-logo alt="Marengo Asia Hospitals"></div>
+    <svg class="tick" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" pathLength="1"/><path d="M36 62l17 17 33-37" pathLength="1"/></svg>
+    <h1>Thank you</h1><p id="t-name"></p><button class="btn ghost" id="t-done">Done</button>
+  </section>
+</div>
+
+<div id="admin" hidden></div>
+<div id="modal" hidden></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+
+<script src="js/logo.js"></script>
+<script src="js/core.js"></script>
+<script src="js/db.js"></script>
+<script src="js/search.js"></script>
+<script src="js/fontdata.js"></script>
+<script src="js/poster.js"></script>
+<script src="js/store.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/pad.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/import.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/testdata.js"></script>
+<script src="js/kiosk.js"></script>
+</body>
+</html>
