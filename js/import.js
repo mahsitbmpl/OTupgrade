@@ -17,15 +17,16 @@
   /* rows -> [{name, specialty}] ; understands header rows and serial-number columns */
   OT.rowsToDoctors = function (rows) {
     rows = rows.map(r => r.map(c => OT.cleanName(c))).filter(r => r.some(Boolean)); if (!rows.length) return [];
-    let ni = -1, si = -1, start = 0;
+    let ni = -1, si = -1, ti = -1, start = 0;
     const isSpec = c => /special|speciality|dept|department|branch/i.test(c), isName = c => /name|doctor|consultant|surgeon/i.test(c) && c.length < 40 && !/^dr\.?\s/i.test(c);
     for (let r = 0; r < Math.min(5, rows.length); r++) {
       const s = rows[r].findIndex(isSpec), n = rows[r].findIndex((c, i) => i !== s && isName(c));
-      if (n >= 0 && (s >= 0 || rows[r].length === 1 || /name/i.test(rows[r][n]))) { ni = n; si = s; start = r + 1; break; }
+      if (n >= 0 && (s >= 0 || rows[r].length === 1 || /name/i.test(rows[r][n]))) { ni = n; si = s; ti = rows[r].findIndex((c, i) => i !== n && i !== s && /^(title|salutation|prefix|mr\.?\s*\/\s*m)/i.test(c)); start = r + 1; break; }
     }
     if (ni < 0) { const num = rows.slice(0, 20).filter(r => /^\d+\.?$/.test(r[0]) && r[1]).length; ni = num > Math.min(20, rows.length) / 2 ? 1 : 0; }
+    if (ni < 0 || start === 0) { const f = rows.slice(0, 20), t = f.filter(r => /^(dr|mr|mrs|ms|miss|prof)\.?$/i.test(r[ni]) && r[ni + 1]).length; if (t > f.length / 2) { ti = ni; ni++; } }
     if (si < 0) si = ni + 1;
-    return rows.slice(start).map(r => ({ name: r[ni] || '', specialty: r[si] || '' })).filter(d => OT.norm(d.name));
+    return rows.slice(start).map(r => ({ name: (ti >= 0 && /^(dr|mr|mrs|ms|miss|prof)\.?$/i.test(r[ti] || '') && !OT.splitTitle(r[ni], r[si])[0] ? r[ti].replace(/\.?$/, '.') + ' ' : '') + (r[ni] || ''), specialty: r[si] || '' })).filter(d => OT.norm(d.name));
   };
   OT.parseText = t => { t = t.replace(/^\uFEFF/, ''); return OT.rowsToDoctors(csv(t, sepOf(t))); };
   OT.parseXlsx = function (buf) {

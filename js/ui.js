@@ -6,7 +6,7 @@
   OT.$$ = (q, r) => Array.from((r || document).querySelectorAll(q));
   const esc = OT.esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   OT.fmtTime = t => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-  OT.cardOpts = () => { const s = S.settings; return { theme: s.poster.theme, inkColor: s.inkColor, drPrefix: s.drPrefix, logo: s.poster.logo, title: s.poster.title, subtitle: s.poster.subtitle, date: s.poster.date, footer: s.poster.footer }; };
+  OT.cardOpts = () => { const s = S.settings; return { theme: s.poster.theme, inkColor: s.inkColor, drPrefix: s.drPrefix, staff: s.staff, logo: s.poster.logo, title: s.poster.title, subtitle: s.poster.subtitle, date: s.poster.date, footer: s.poster.footer }; };
 
   OT.toast = function (msg, o) {
     o = o || {}; const t = document.createElement('div'); t.className = 'toast ' + (o.kind || ''); t.innerHTML = '<span>' + esc(msg) + '</span>';
@@ -84,7 +84,7 @@
   /* card preview as inline vector, cached until something about it changes */
   const svgs = new Map();
   OT.cardSVG = async function (e) {
-    const o = OT.cardOpts(), k = [e.id, e.updatedAt, e.inkAt, !!e.ink, o.theme, o.inkColor, o.drPrefix].join('|');
+    const o = OT.cardOpts(), k = [e.id, e.updatedAt, e.inkAt, !!e.ink, o.theme, o.inkColor, o.drPrefix, o.staff].join('|');
     if (e.id !== 'preview' && svgs.has(k)) return svgs.get(k);
     const sc = OT.buildCard(e, o); await OT.resolveFallbacks(sc, 8); const s = OT.sceneToSVG(sc, 'mm', true);
     if (e.id !== 'preview') { if (svgs.size > 60) svgs.delete(svgs.keys().next().value); svgs.set(k, s); } return s;

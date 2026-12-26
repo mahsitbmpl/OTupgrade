@@ -4,7 +4,7 @@
   const OT = g.OT, S = OT.store, db = OT.db, $ = OT.$, $$ = OT.$$, esc = OT.esc, root = $('#admin');
   const A = OT.admin = { tab: 'dash' }; let urls = [], off = [];
   const TABS = { dash: 'Dashboard', doctors: 'Doctor list', entries: 'Signatures', poster: 'Poster', backup: 'Backup', settings: 'Settings', test: 'Test tools' };
-  const nm = e => e.written && !e.nameTyped ? 'Handwritten name' : OT.displayName(e.name, S.settings.drPrefix);
+  const nm = e => e.written && !e.nameTyped ? 'Handwritten name' : OT.displayName(e.name, S.settings.drPrefix, e.specialty);
   const freeUrls = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; };
 
   A.open = function () {
@@ -65,12 +65,12 @@
     if (!$('#doclist')) return; const i = S.listInfo;
     $('#d-info').textContent = S.doctors.length ? S.doctors.length + ' doctors on this tablet' + (i.source ? ', from ' + i.source : '') + ', updated ' + OT.fmtTime(i.updatedAt) + '.' : 'No list yet. Paste or upload it once, then send it to all tablets.';
     const r = OT.search(S.index, { q: docq, limit: 50, offset: dpage * 50 });
-    $('#doclist').innerHTML = r.total ? '<table><thead><tr><th>Name</th><th>Specialty</th><th></th></tr></thead><tbody>' + r.items.map(d => '<tr><td>' + esc(OT.displayName(d.name, S.settings.drPrefix)) + (S.signedEntry(d) ? ' <em class="ok-t">signed</em>' : '') + '</td><td>' + esc(d.specialty) + '</td><td class="r"><button class="btn sm ghost" data-ed="' + d.id + '">Edit</button><button class="btn sm ghost danger-t" data-del="' + d.id + '">Delete</button></td></tr>').join('') + '</tbody></table>' + pager('dp', dpage, Math.ceil(r.total / 50)) : '<p class="muted">' + (docq ? 'No match.' : 'The list is empty.') + '</p>';
+    $('#doclist').innerHTML = r.total ? '<table><thead><tr><th>Name</th><th>Specialty</th><th></th></tr></thead><tbody>' + r.items.map(d => '<tr><td>' + esc(OT.displayName(d.name, S.settings.drPrefix, d.specialty)) + (OT.needsTitle(d.name, d.specialty) && !S.signedEntry(d) ? ' <em class="warn-t">Mr./Ms. asked when signing</em>' : '') + (S.signedEntry(d) ? ' <em class="ok-t">signed</em>' : '') + '</td><td>' + esc(d.specialty) + '</td><td class="r"><button class="btn sm ghost" data-ed="' + d.id + '">Edit</button><button class="btn sm ghost danger-t" data-del="' + d.id + '">Delete</button></td></tr>').join('') + '</tbody></table>' + pager('dp', dpage, Math.ceil(r.total / 50)) : '<p class="muted">' + (docq ? 'No match.' : 'The list is empty.') + '</p>';
   }
   function editDoc(d) {
-    const m = OT.modal('<h3>' + (d ? 'Edit doctor' : 'Add doctor') + '</h3><label>Full name<input class="inp" id="en" value="' + esc(d ? d.name : '') + '"></label><label>Specialty<input class="inp" id="es" list="spec-list" value="' + esc(d ? d.specialty : '') + '"></label><div class="row end"><button class="btn ghost" data-r="">Cancel</button><button class="btn primary" id="eok">Save</button></div>');
+    const m = OT.modal('<h3>' + (d ? 'Edit doctor' : 'Add doctor') + '</h3><label>Title<select class="inp" id="et">' + ['', 'Dr.', 'Mr.', 'Ms.', 'Mrs.', 'Prof.'].map(t => '<option value="' + t + '"' + (d && OT.splitTitle(d.name, d.specialty)[0] === t ? ' selected' : '') + '>' + (t || 'Automatic') + '</option>').join('') + '</select></label><label>Full name<input class="inp" id="en" value="' + esc(d ? OT.splitTitle(d.name, d.specialty)[1] : '') + '"></label><label>Specialty<input class="inp" id="es" list="spec-list" value="' + esc(d ? d.specialty : '') + '"></label><div class="row end"><button class="btn ghost" data-r="">Cancel</button><button class="btn primary" id="eok">Save</button></div>');
     $('#en').focus(); $('#eok').onclick = async () => {
-      const n = { name: OT.cleanName($('#en').value), specialty: OT.cleanName($('#es').value) }; if (!OT.norm(n.name)) return OT.toast('Enter a name.');
+      const n = { name: OT.cleanName(($('#et').value && !OT.splitTitle($('#en').value)[0] ? $('#et').value + ' ' : '') + $('#en').value), specialty: OT.cleanName($('#es').value) }; if (!OT.norm(n.name)) return OT.toast('Enter a name.');
       const id = OT.doctorId(n.name, n.specialty); if (S.byId.has(id) && (!d || d.id !== id)) return OT.toast('This doctor is already on the list.');
       const e = d && S.signed.get(d.id); m.close(1); await S.setDoctors(d ? S.doctors.map(x => x === d ? n : x) : S.doctors.concat(n), {}); if (e) await S.edit(e.id, { doctorId: id, name: n.name, specialty: n.specialty }); OT.toast('Saved', { kind: 'good' });
     };
@@ -79,7 +79,7 @@
     const a = OT.analyseImport(items, S.doctors), li = (l, f) => l.slice(0, 40).map(f).join('');
     const m = OT.modal('<h3>Check before importing</h3><p>' + esc(src) + '</p><div class="stats"><div><b>' + a.all.length + '</b>doctors found</div><div><b>' + a.fresh.length + '</b>new</div><div><b>' + a.dupList.length + '</b>already on the list</div><div><b>' + a.dupFile.length + '</b>repeated rows skipped</div></div>' +
       (a.similar.length ? '<details open><summary>' + a.similar.length + (a.similar.length > 1 ? ' names appear' : ' name appears') + ' twice with a different specialty (both will be kept)</summary><ul>' + li(a.similar, ([x, y]) => '<li>' + esc(x.name) + ': ' + esc(x.specialty || 'none') + ' / ' + esc(y.specialty || 'none') + '</li>') + '</ul></details>' : '') +
-      '<div class="scroll"><table><thead><tr><th>Name</th><th>Specialty</th></tr></thead><tbody>' + li(a.all, d => '<tr><td>' + esc(d.name) + '</td><td>' + esc(d.specialty) + '</td></tr>') + '</tbody></table></div>' + (a.all.length > 40 ? '<p class="muted">First 40 of ' + a.all.length + ' shown.</p>' : '') +
+      '<div class="scroll"><table><thead><tr><th>Name</th><th>Specialty</th></tr></thead><tbody>' + li(a.all, d => '<tr><td>' + esc(OT.displayName(d.name, S.settings.drPrefix, d.specialty)) + '</td><td>' + esc(d.specialty) + '</td></tr>') + '</tbody></table></div>' + (a.all.length > 40 ? '<p class="muted">First 40 of ' + a.all.length + ' shown.</p>' : '') +
       '<div class="row end"><button class="btn ghost" data-r="">Cancel</button>' + (S.doctors.length ? '<button class="btn" data-r="replace">Replace current list</button><button class="btn primary" data-r="add">Add ' + a.fresh.length + ' new</button>' : '<button class="btn primary" data-r="replace">Import ' + a.all.length + ' doctors</button>') + '</div>', { cls: 'wide', sticky: true });
     m.done.then(async v => { if (!v) return; const info = { source: src }; if (version && v === 'replace') info.version = version; await S.setDoctors(v === 'add' ? S.doctors.concat(a.fresh) : a.all, info); OT.toast(S.doctors.length + ' doctors ready to search', { kind: 'good' }); });
   }
@@ -180,13 +180,14 @@
   views.settings = async p => {
     const s = S.settings;
     add(p, (OT.updateReady ? '<div class="card notice"><div class="row"><b class="grow">A new version of the app is ready</b><button class="btn primary" id="upd">Update now</button></div></div>' : '') +
-      '<div class="card"><h3>This tablet</h3><div class="row"><span class="grow">Tablet number</span><div class="seg" id="s-tab">' + [1, 2, 3].map(n => '<button data-v="' + n + '"' + (s.tabletId === n ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div></div>' + tog('s-finger', 'Allow finger or mouse (testing only)', s.allowFinger) + tog('s-low', 'Low-latency pen (turn off if ink flickers)', s.lowLatency) + tog('s-dr', 'Add “Dr.” before names', s.drPrefix) + '</div>' +
+      '<div class="card"><h3>This tablet</h3><div class="row"><span class="grow">Tablet number</span><div class="seg" id="s-tab">' + [1, 2, 3].map(n => '<button data-v="' + n + '"' + (s.tabletId === n ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div></div>' + tog('s-finger', 'Allow finger or mouse (testing only)', s.allowFinger) + tog('s-low', 'Low-latency pen (turn off if ink flickers)', s.lowLatency) + tog('s-dr', 'Add “Dr.” before doctors’ names', s.drPrefix) + '<label>Staff departments <small>(no “Dr.”; Mr./Ms. comes from the list or is chosen when signing)</small><input class="inp" id="s-staff" value="' + esc(s.staff) + '"></label><button class="btn" id="s-pen">Check pen position</button></div>' +
       '<div class="card"><h3>Google sync</h3><label>Apps Script Web App URL<input class="inp" id="s-url" type="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(s.url) + '"></label><label>Access key <small>(must match ACCESS_KEY in Code.gs; blank if you did not set one)</small><input class="inp" id="s-key" autocomplete="off" spellcheck="false" value="' + esc(s.key) + '"></label><div class="row wrap"><button class="btn primary" id="s-save">Save and test</button><button class="btn" id="s-all">Send and check everything again</button></div><p class="muted" id="s-msg"></p></div>' +
       '<div class="card"><h3>Welcome screen</h3><label>Event title<input class="inp" data-s="title" value="' + esc(s.title) + '"></label><label>Subtitle<input class="inp" data-s="subtitle" value="' + esc(s.subtitle) + '"></label><label>Date<input class="inp" data-s="date" value="' + esc(s.date) + '"></label></div>' +
       '<div class="card"><h3>Change PIN</h3><div class="row wrap"><label class="grow">New PIN (4 to 8 digits)<input class="inp" id="p1" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label><label class="grow">Repeat<input class="inp" id="p2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label><button class="btn" id="psave">Change PIN</button></div>' + (s.pin ? '' : '<p class="warn-t">The PIN is still the default 1234.</p>') + '</div>' +
       '<p class="muted" id="s-info">Version ' + OT.VERSION + '</p>');
     $('#s-tab').onclick = e => { const b = e.target.closest('button'); if (b) { $$('#s-tab button').forEach(x => x.classList.toggle('on', x === b)); S.set({ tabletId: +b.dataset.v }); } };
     $('#s-finger').onchange = e => S.set({ allowFinger: e.target.checked }); $('#s-low').onchange = e => S.set({ lowLatency: e.target.checked }); $('#s-dr').onchange = e => S.set({ drPrefix: e.target.checked });
+    $('#s-staff').onchange = e => S.set({ staff: e.target.value }); $('#s-pen').onclick = penCheck;
     $$('[data-s]').forEach(i => { i.onchange = () => S.set({ [i.dataset.s]: i.value.trim() }); });
     $('#s-save').onclick = async e => {
       const url = $('#s-url').value.trim(), msg = $('#s-msg'); if (url && !/^https:\/\//.test(url) && !/^http:\/\/localhost/.test(url)) { msg.textContent = 'The URL must start with https://'; return; }
@@ -198,6 +199,27 @@
     if ($('#upd')) $('#upd').onclick = () => { navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); const w = OT.sw && OT.sw.waiting; if (w) w.postMessage('skipWaiting'); else location.reload(); };
     const per = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false, est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : {}; if ($('#s-info')) $('#s-info').textContent = 'Version ' + OT.VERSION + '. Storage protected from automatic clean-up: ' + (per ? 'yes' : 'no (install the app to the home screen)') + '. Used ' + ((est.usage || 0) / 1e6).toFixed(1) + ' MB. Works offline: ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'ready' : 'after the next reload') + '.';
   };
+
+  /* Five crosses are drawn on the same kind of canvas as the signing screen, so the measured gap is the one the writer sees. */
+  function penCheck() {
+    const m = OT.modal('<div class="row"><h3 class="grow">Check pen position</h3><button class="ib" data-r="" aria-label="Close">&times;</button></div><p id="pcm">Hold the S Pen as you normally write and touch the centre of each cross.</p><div class="pad pcheck" id="pcp"></div><div class="row end" id="pcb"></div>', { cls: 'wide', sticky: true });
+    const T = [[0.2, 0.25], [0.8, 0.25], [0.5, 0.5], [0.2, 0.78], [0.8, 0.78]], hits = []; let i = 0;
+    const paint = (x, w, h) => { if (i >= T.length) return; const X = T[i][0] * w, Y = T[i][1] * h; x.strokeStyle = '#0033FF'; x.lineWidth = 2; x.beginPath(); x.moveTo(X - 26, Y); x.lineTo(X + 26, Y); x.moveTo(X, Y - 26); x.lineTo(X, Y + 26); x.stroke(); };
+    const onUp = p => { if (i >= T.length) return; const q = p.strokes[0][0]; hits.push([T[i][0] * p.cw - q.x, T[i][1] * p.ch - q.y]); i++; setTimeout(() => { if ($('#pcp')) { p.clear(); if (i >= T.length) finish(); } }, 180); };
+    const pad = new OT.Pad($('#pcp'), { raw: true, guides: 'none', paint, onUp, onFinger: () => OT.toast('Please use the S Pen.') });
+    const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1]; let dx = 0, dy = 0;
+    const finish = () => {
+      dx = med(hits.map(h => h[0])); dy = med(hits.map(h => h[1])); const off = Math.hypot(dx, dy), spread = Math.max(...hits.map(h => Math.hypot(h[0] - dx, h[1] - dy)));
+      const bad = spread > 14 || off > 40, fine = off < 2;
+      $('#pcm').textContent = bad ? 'The touches were too far apart to measure. Please try again, slowly.' : fine ? 'The pen position is accurate (within ' + off.toFixed(1) + ' pixels). No correction is needed.' : 'The ink lands about ' + off.toFixed(0) + ' pixels from the nib. Tap Correct it to fix this on this tablet.';
+      $('#pcb').innerHTML = '<button class="btn ghost" data-r="again">Try again</button>' + (bad ? '' : fine ? '<button class="btn primary" data-r="zero">Done</button>' : '<button class="btn primary" data-r="fix">Correct it</button>');
+    };
+    m.done.then(async v => {
+      pad.destroy();
+      if (v === 'again') penCheck(); else if (v === 'zero') await S.set({ penDx: 0, penDy: 0 });
+      else if (v === 'fix') { await S.set({ penDx: Math.round(dx * 10) / 10, penDy: Math.round(dy * 10) / 10 }); OT.toast('Pen position corrected on this tablet', { kind: 'good' }); }
+    });
+  }
 
   /* ---------- test tools ---------- */
   views.test = p => {

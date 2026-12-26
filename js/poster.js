@@ -37,7 +37,7 @@
     const footH = nameH + specH + u * 0.03, ruleY = y + h - pad * 0.8 - footH;
     // printed (or handwritten) name and specialty
     if (I.name && !e.nameTyped) sc.ink(I.name, { x: x + pad, y: ruleY + u * 0.02, w: iw, h: nameH - u * 0.01 }, { color: ink, maxScale: u / 260 });
-    else sc.fitText('display', OT.displayName(e.name, o.drPrefix), cx, ruleY + u * 0.095, u * 0.09, iw, { anchor: 'middle', fill: T.name, min: 0.3 });
+    else sc.fitText('display', OT.displayName(e.name, o.drPrefix, e.specialty), cx, ruleY + u * 0.095, u * 0.09, iw, { anchor: 'middle', fill: T.name, min: 0.3 });
     if (hasSpec) {
       if (I.spec && !e.nameTyped) sc.ink(I.spec, { x: x + pad, y: ruleY + nameH + u * 0.02, w: iw, h: specH - u * 0.01 }, { color: ink, maxScale: u / 300 });
       else sc.fitText('medium', e.specialty, cx, ruleY + nameH + u * 0.062, u * 0.052, iw, { anchor: 'middle', fill: T.spec, min: 0.4 });

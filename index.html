@@ -46,7 +46,7 @@
   <!-- shared header for steps -->
   <header class="bar" id="bar">
     <div class="logo-plate"><img data-logo alt="Marengo Asia Hospitals"></div>
-    <ol class="steps" id="steps"><li>Name</li><li>Message</li><li>Signature</li><li>Preview</li></ol>
+    <span class="grow"></span>
     <div class="chips" data-chips></div>
     <button class="btn ghost" id="b-cancel">Cancel</button>
   </header>
@@ -70,8 +70,9 @@
       <div class="acts"><div class="seg" id="walk-mode"><button data-v="type" class="on">Type</button><button data-v="write">Handwrite</button></div>
       <button class="btn ghost" id="walk-back">Back</button><button class="btn primary" id="walk-next">Next</button></div></div>
     <div class="walk-type card" id="walk-type">
+      <div class="seg" id="walk-title"><button data-v="Dr." class="on">Dr.</button><button data-v="Mr.">Mr.</button><button data-v="Ms.">Ms.</button><button data-v="Mrs.">Mrs.</button></div>
       <label>Full name<input id="wn" type="text" autocomplete="off" maxlength="80" spellcheck="false"></label>
-      <label>Specialty<input id="ws" type="text" autocomplete="off" maxlength="80" spellcheck="false" list="spec-list"></label><datalist id="spec-list"></datalist>
+      <label>Specialty or department<input id="ws" type="text" autocomplete="off" maxlength="80" spellcheck="false" list="spec-list"></label><datalist id="spec-list"></datalist>
     </div>
     <div class="walk-write" id="walk-write" hidden>
       <div class="padwrap"><span class="cap">Name</span><div class="pad" id="pad-name"></div><button class="btn sm" data-clear="name">Clear</button></div>
@@ -79,25 +80,18 @@
     </div>
   </section>
 
-  <!-- 3. Comment -->
-  <section class="screen step ink" id="s-comment">
-    <div class="step-head"><div><h2>Write your message</h2><p class="who"></p></div>
-      <div class="acts"><button class="btn" id="c-undo">Undo</button><button class="btn" id="c-clear">Clear</button><button class="btn ghost" id="c-back">Back</button><button class="btn primary" id="c-next">Next</button></div></div>
-    <div class="pad" id="pad-comment"><span class="ghosttext">Write here with the S&nbsp;Pen</span></div>
-  </section>
-
-  <!-- 4. Signature -->
-  <section class="screen step ink" id="s-signature">
-    <div class="step-head"><div><h2>Sign below</h2><p class="who"></p></div>
-      <div class="acts"><button class="btn" id="g-undo">Undo</button><button class="btn" id="g-clear">Clear</button><button class="btn ghost" id="g-back">Back</button><button class="btn primary" id="g-next">Preview</button></div></div>
-    <div class="pad" id="pad-signature"><span class="ghosttext">Sign here with the S&nbsp;Pen</span></div>
-  </section>
-
-  <!-- 5. Preview -->
-  <section class="screen step prev" id="s-preview">
-    <div class="step-head"><div><h2>Ready for the wall?</h2><p>This is exactly how your card will appear on the poster.</p></div>
-      <div class="acts"><button class="btn ghost" id="p-msg">Edit message</button><button class="btn ghost" id="p-sig">Edit signature</button><button class="btn primary" id="p-ok">Submit</button></div></div>
-    <div class="cardview" id="cardview"></div>
+  <!-- 3. Message (top) and signature (bottom) on one screen -->
+  <section class="screen ink" id="s-sign">
+    <div class="sign-head">
+      <div class="logo-plate"><img data-logo alt="Marengo Asia Hospitals"></div>
+      <div class="who"><h2 id="who-name"></h2><p id="who-spec"></p></div>
+      <div class="seg" id="title-pick" hidden><button data-v="Mr.">Mr.</button><button data-v="Ms.">Ms.</button><button data-v="Mrs.">Mrs.</button><button data-v="Dr.">Dr.</button></div>
+      <div class="acts"><button class="btn ghost" id="g-cancel">Cancel</button><button class="btn ghost" id="g-back">Back</button><button class="btn primary big" id="g-ok">Submit</button></div>
+    </div>
+    <div class="padrow msg"><div class="side"><b>Message</b><button class="btn sm" id="c-undo">Undo</button><button class="btn sm" id="c-clear">Clear</button></div>
+      <div class="pad" id="pad-comment"><span class="ghosttext">Write your message here</span></div></div>
+    <div class="padrow sig"><div class="side"><b>Signature</b><button class="btn sm" id="g-undo">Undo</button><button class="btn sm" id="g-clear">Clear</button></div>
+      <div class="pad" id="pad-signature"><span class="ghosttext">Sign here</span></div></div>
   </section>
 
   <!-- 6. Thank you -->
@@ -113,6 +107,7 @@
 <div id="modal" hidden></div>
 <div id="toasts" role="status" aria-live="polite"></div>
 
+<script src="js/config.js"></script>
 <script src="js/logo.js"></script>
 <script src="js/core.js"></script>
 <script src="js/db.js"></script>

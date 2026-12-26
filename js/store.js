@@ -3,9 +3,10 @@
   'use strict';
   const OT = g.OT, db = OT.db;
   const DEFAULTS = {
-    tabletId: 1, pin: '', url: 'https://script.google.com/macros/s/AKfycbw53FqGw17F2CYAiiLANQVQzwhr_Y1N5FkBEkdB5YrMNnXuwT0UXTJN_wVNchcKo7CN/exec', key: '', allowFinger: false, lowLatency: true, drPrefix: true, dark: false,
+    tabletId: 1, pin: '', url: '', key: '', allowFinger: false, lowLatency: true, drPrefix: true, dark: false,
     title: 'Operation Theatre Complex Inauguration', subtitle: 'Renovation & Upgradation', date: 'Sunday, 27 December 2026',
-    inkColor: 'navy',
+    inkColor: 'navy', penDx: 0, penDy: 0, cfgUrl: '',
+    staff: 'Admin, HR, Human Resources, Accounts, Finance, Marketing, IT, Operations, Nursing, Housekeeping, Security',
     poster: { w: 72, h: 48, unit: 'in', theme: 'white', sort: 'alpha', logo: true, maxPer: 0, onePer: true, dpi: 150, format: 'pdf',
       title: 'Operation Theatre Complex Inauguration', subtitle: 'Renovation & Upgradation  ·  Marengo Asia Hospitals, Surat', date: 'Sunday, 27 December 2026',
       footer: 'With gratitude to the surgeons and anaesthetists who bring this theatre to life' }
@@ -19,11 +20,13 @@
     async load() {
       const [set, list, metas, inkIds] = await Promise.all([db.get('settings'), db.get('doctors'), db.metas(), db.inkIds()]);
       if (set) S.settings = Object.assign(structuredClone(DEFAULTS), set, { poster: Object.assign({}, DEFAULTS.poster, set.poster) });
-      if (!S.settings.url) S.settings.url = DEFAULTS.url;
-      if (list) { S.doctors = list.items; S.listInfo = list.info; }
+      const cfg = String((g.OT_CONFIG && g.OT_CONFIG.url) || '').trim(); // js/config.js fills the URL; a changed URL there is picked up once
+      if (cfg && cfg !== S.settings.cfgUrl) { S.settings.url = S.settings.cfgUrl = cfg; await db.set('settings', S.settings); }
+      OT.staffList = S.settings.staff;
+      if (list) { S.doctors = list.items.map(d => Object.assign(d, { id: OT.doctorId(d.name, d.specialty) })); S.listInfo = list.info; }
       metas.forEach(m => S.entries.set(m.id, m)); S.hasInk = new Set(inkIds); S.reindex(); S.remap();
     },
-    async set(patch) { Object.assign(S.settings, patch); await db.set('settings', S.settings); S.emit('settings', patch); },
+    async set(patch) { Object.assign(S.settings, patch); OT.staffList = S.settings.staff; await db.set('settings', S.settings); S.emit('settings', patch); },
 
     /* ----- doctors ----- */
     async setDoctors(items, info) {

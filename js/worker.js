@@ -57,8 +57,8 @@ const jobs = {
     for (let i = 0; i < N; i++) {
       check(m.job); say(m.job, i / N, 'Doctor ' + (i + 1) + ' of ' + N); if (i % 4 === 0) await yieldNow();
       const e = (await OT.db.full([m.ids[i]]))[0]; if (!e) continue;
-      let nm = OT.fileName(OT.displayName(e.name, m.opts.drPrefix)); const c = (used.get(nm) || 0) + 1; used.set(nm, c); if (c > 1) nm += '_' + c;
-      const K = m.kind, title = OT.displayName(e.name, m.opts.drPrefix);
+      let nm = OT.fileName(OT.displayName(e.name, m.opts.drPrefix, e.specialty)); const c = (used.get(nm) || 0) + 1; used.set(nm, c); if (c > 1) nm += '_' + c;
+      const K = m.kind, title = OT.displayName(e.name, m.opts.drPrefix, e.specialty);
       if (K === 'pdf' || K === 'a4') {
         const sc = K === 'a4' ? OT.buildPoster([e], Object.assign({}, m.opts, { w: 297, h: 210 }), 0, 1) : OT.buildCard(e, m.opts);
         await OT.resolveFallbacks(sc); const p = new OT.PDF(title); await p.page(sc); files.push([nm + '.pdf', p.bytes(), 'application/pdf']);
@@ -94,7 +94,7 @@ onmessage = ev => {
   if (m.cmd === 'preview') newestPreview = m.job;
   chain = chain.then(async () => {
     if (m.cmd === 'preview' && m.job !== newestPreview) { postMessage({ job: m.job, result: null }); return; }
-    try { check(m.job); const [r, t] = await jobs[m.cmd](m); postMessage({ job: m.job, result: r }, t || []); }
+    try { OT.staffList = m.opts.staff || ''; check(m.job); const [r, t] = await jobs[m.cmd](m); postMessage({ job: m.job, result: r }, t || []); }
     catch (e) { postMessage({ job: m.job, error: e && e.message || String(e) }); }
     cancelled.delete(m.job);
   });

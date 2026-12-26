@@ -6,16 +6,14 @@
   const PAGE = 12; let view = { q: '', spec: '', letter: '', limit: PAGE }, thanksT = 0, saving = false;
 
   /* ----- navigation ----- */
-  const order = ['find', 'comment', 'signature', 'preview'];
   function go(name) {
     if (K.screen === name) return; $('#s-' + K.screen).classList.remove('on'); K.screen = name; $('#s-' + name).classList.add('on');
-    const st = name === 'walk' ? 0 : order.indexOf(name); $('#bar').classList.toggle('on', st >= 0);
-    $$('#steps li').forEach((li, i) => { li.className = i < st ? 'done' : i === st ? 'now' : ''; });
+    $('#bar').classList.toggle('on', name === 'find' || name === 'walk');
     for (const p of Object.values(pads)) p.fit(); $('#toasts').innerHTML = ''; if (document.activeElement && name !== 'find' && name !== 'walk') document.activeElement.blur(); touch();
   }
   function reset() {
     clearTimeout(thanksT); K.cur = null; view = { q: '', spec: '', letter: '', limit: PAGE }; $('#q').value = ''; $('#wn').value = $('#ws').value = '';
-    Object.values(pads).forEach(p => p.clear()); $('#cardview').innerHTML = ''; $('#results').innerHTML = ''; walkMode('type'); go('welcome');
+    Object.values(pads).forEach(p => p.clear()); $('#results').innerHTML = ''; walkMode('type'); walkTitle('Dr.'); go('welcome');
   }
   K.reset = reset;
 
@@ -47,24 +45,33 @@
     if (idle) { box.innerHTML = '<div class="none"><h3>Start typing your first or last name</h3><p>You can also use your initials, or pick a letter below.</p></div>'; return; }
     const t = performance.now(), r = OT.search(S.index, v);
     if (!r.total) { box.innerHTML = '<div class="none"><h3>No match for “' + esc(v.q || v.letter) + '”</h3><p>Try fewer letters, or tap “My name isn’t here”.</p></div>'; K.ms = performance.now() - t; return; }
-    box.innerHTML = r.items.map(d => { const e = S.signedEntry(d); return '<button class="res' + (e ? ' signed' : '') + '" data-id="' + d.id + '"><span><b>' + esc(OT.displayName(d.name, S.settings.drPrefix)) + '</b><small>' + esc(d.specialty) + '</small></span>' + (e ? '<em>' + (e.allowResign ? 'Sign again' : 'Signed') + '</em>' : '') + '</button>'; }).join('') +
+    box.innerHTML = r.items.map(d => { const e = S.signedEntry(d); return '<button class="res' + (e ? ' signed' : '') + '" data-id="' + d.id + '"><span><b>' + esc(full(e && !OT.splitTitle(d.name, d.specialty)[0] ? e : d)) + '</b><small>' + esc(d.specialty) + '</small></span>' + (e ? '<em>' + (e.allowResign ? 'Sign again' : 'Signed') + '</em>' : '') + '</button>'; }).join('') +
       (r.total > r.items.length ? '<button class="res more" id="more">Show more (' + (r.total - r.items.length) + ' left)</button>' : '');
     K.ms = performance.now() - t;
   }
   function pick(d) {
     const e = S.signedEntry(d);
-    if (e && !e.allowResign) { OT.toast(OT.displayName(d.name, S.settings.drPrefix) + ' has already signed. To sign again, please ask the event desk.', { ms: 5000 }); return; }
-    K.cur = { id: e ? e.id : OT.uid(), prev: e || null, doctorId: d.id, name: d.name, specialty: d.specialty, walkIn: false }; toComment();
+    if (e && !e.allowResign) { OT.toast(full(d) + ' has already signed. To sign again, please ask the event desk.', { ms: 5000 }); return; }
+    K.cur = { id: e ? e.id : OT.uid(), prev: e || null, doctorId: d.id, name: d.name, specialty: d.specialty, walkIn: false }; toSign();
   }
-  function toComment() { const n = K.cur.name ? OT.displayName(K.cur.name, S.settings.drPrefix) : ''; $$('.who').forEach(p => { p.textContent = [n, K.cur.specialty].filter(Boolean).join('  ·  '); }); go('comment'); buttons(); }
+  const full = c => OT.displayName(c.name, S.settings.drPrefix, c.specialty);
+  function toSign() {
+    const c = K.cur, ask = !c.written && OT.needsTitle(c.name, c.specialty); c.title = '';
+    if (ask && c.prev) c.title = OT.splitTitle(c.prev.name, c.specialty)[0];
+    $('#title-pick').hidden = !ask; showTitle(); go('sign'); buttons();
+  }
+  function showTitle() {
+    const c = K.cur; $$('#title-pick button').forEach(b => b.classList.toggle('on', b.dataset.v === c.title)); $('#title-pick').classList.remove('ask');
+    $('#who-name').textContent = c.written ? 'Your message and signature' : (c.title ? c.title + ' ' : '') + full(c); $('#who-spec').textContent = c.specialty || '';
+  }
 
   /* ----- walk-in ----- */
-  let wmode = 'type';
+  let wmode = 'type', wtitle = 'Dr.'; const walkTitle = v => { wtitle = v; $$('#walk-title button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); };
   function walkMode(m) { wmode = m; $$('#walk-mode button').forEach(b => b.classList.toggle('on', b.dataset.v === m)); $('#walk-type').hidden = m !== 'type'; $('#walk-write').hidden = m === 'type'; pads.name && pads.name.fit(); pads.spec && pads.spec.fit(); }
   function walkNext() {
     if (wmode === 'type') {
-      const name = OT.cleanName($('#wn').value), specialty = OT.cleanName($('#ws').value);
-      if (OT.norm(name).length < 2) { OT.toast('Please enter your name.'); $('#wn').focus(); return; }
+      const typed = OT.cleanName($('#wn').value), name = OT.splitTitle(typed)[0] ? typed : wtitle + ' ' + typed, specialty = OT.cleanName($('#ws').value);
+      if (OT.norm(typed).length < 2) { OT.toast('Please enter your name.'); $('#wn').focus(); return; }
       const same = S.doctors.filter(d => OT.norm(d.name) === OT.norm(name)); // typed name is on the list after all
       if (same.length === 1 && (!specialty || OT.norm(specialty) === OT.norm(same[0].specialty))) return pick(same[0]);
       const id = OT.doctorId(name, specialty), e = S.signed.get(id);
@@ -74,29 +81,24 @@
       if (pads.name.empty) { OT.toast('Please write your name in the first box.'); return; }
       const id = OT.uid(); K.cur = { id, prev: null, doctorId: 'w_' + id, name: 'Handwritten name', specialty: '', walkIn: true, written: true };
     }
-    toComment(); if (K.cur.written) $$('.who').forEach(p => { p.textContent = ''; });
+    toSign();
   }
 
   /* ----- pads ----- */
-  function buttons() {
-    const c = pads.comment, s = pads.signature; $('#c-undo').disabled = $('#c-clear').disabled = c.empty; $('#c-next').textContent = c.empty ? 'Skip message' : 'Next';
-    $('#c-next').classList.toggle('primary', !c.empty); $('#g-undo').disabled = $('#g-clear').disabled = s.empty; $('#g-next').disabled = s.empty;
-  }
-  function draft() {
-    const c = K.cur, w = c.written; return { comment: pads.comment.data(), signature: pads.signature.data(), nameInk: w ? pads.name.data() : null, specInk: w ? pads.spec.data() : null };
-  }
-  async function preview() {
-    if (pads.signature.length < 40) { OT.toast('Please sign before continuing.'); return; }
-    const c = K.cur; c.ink = draft(); go('preview');
-    $('#cardview').innerHTML = await OT.cardSVG({ id: 'preview', name: c.name, specialty: c.specialty, ink: c.ink });
-  }
+  function buttons() { const c = pads.comment, s = pads.signature; $('#c-undo').disabled = $('#c-clear').disabled = c.empty; $('#g-undo').disabled = $('#g-clear').disabled = s.empty; }
   async function submit() {
-    if (saving || !K.cur || !K.cur.ink) return; saving = true; $('#p-ok').disabled = true; const c = K.cur, t = performance.now(), now = Math.max(Date.now(), c.prev ? c.prev.updatedAt + 1 : 0);
-    const meta = { id: c.id, doctorId: c.doctorId, name: c.name, specialty: c.specialty, createdAt: c.prev ? c.prev.createdAt : now, updatedAt: now, inkAt: now, tabletId: S.settings.tabletId, walkIn: c.walkIn, written: !!c.written, nameTyped: false, allowResign: false, deleted: false, syncStatus: 'pending' };
-    try { await S.save(meta, c.ink); }
+    const c = K.cur; if (saving || !c) return;
+    if (!$('#title-pick').hidden && !c.title) { $('#title-pick').classList.add('ask'); OT.toast('Please choose Mr. or Ms. first.'); return; }
+    if (pads.signature.length < 40) { OT.toast('Please sign in the lower box.'); return; }
+    if (pads.comment.empty && !await OT.confirm('Submit without a message?', 'The upper box is empty.', 'Submit')) return;
+    if (saving || K.cur !== c) return; saving = true; $('#g-ok').disabled = true;
+    const w = c.written, ink = { comment: pads.comment.data(), signature: pads.signature.data(), nameInk: w ? pads.name.data() : null, specInk: w ? pads.spec.data() : null };
+    const t = performance.now(), now = Math.max(Date.now(), c.prev ? c.prev.updatedAt + 1 : 0), name = (c.title ? c.title + ' ' : '') + c.name;
+    const meta = { id: c.id, doctorId: c.doctorId, name, specialty: c.specialty, createdAt: c.prev ? c.prev.createdAt : now, updatedAt: now, inkAt: now, tabletId: S.settings.tabletId, walkIn: c.walkIn, written: !!w, nameTyped: false, allowResign: false, deleted: false, syncStatus: 'pending' };
+    try { await S.save(meta, ink); }
     catch (e) { console.error(e); OT.toast('Could not save. Your writing is still here, please tap Submit again. (' + (e && e.message) + ')', { kind: 'bad', ms: 9000 }); return; }
-    finally { saving = false; $('#p-ok').disabled = false; }
-    K.saveMs = performance.now() - t; $('#t-name').textContent = (c.written ? '' : OT.displayName(c.name, S.settings.drPrefix) + ', your') .trim() + (c.written ? 'Your' : '') + ' message is now part of our inauguration wall.';
+    finally { saving = false; $('#g-ok').disabled = false; }
+    K.saveMs = performance.now() - t; $('#t-name').textContent = (w ? 'Your' : full(meta) + ', your') + ' message is now part of our inauguration wall.';
     go('thanks'); confetti(); thanksT = setTimeout(reset, 4000); OT.makeThumbs([meta.id]); OT.sync.soon();
   }
   function confetti() {
@@ -132,7 +134,7 @@
 
   function bind() {
     const on = (id, f) => { $(id).addEventListener('click', f); };
-    on('#b-start', start); on('#b-cancel', async () => { if (K.cur && (!pads.comment.empty || !pads.signature.empty) && !await OT.confirm('Discard this card?', 'The message and signature on this tablet will be cleared.', 'Discard', true)) return; reset(); });
+    on('#b-start', start); const cancel = async () => { if (K.cur && (!pads.comment.empty || !pads.signature.empty) && !await OT.confirm('Discard this card?', 'The message and signature on this tablet will be cleared.', 'Discard', true)) return; reset(); }; on('#b-cancel', cancel);
     on('#b-dark', () => S.set({ dark: !S.settings.dark })); on('#b-admin', async () => { if (await OT.askPin()) OT.admin.open(); });
     $('#q').addEventListener('input', e => { view.q = e.target.value; view.letter = ''; view.limit = PAGE; $('#results').scrollTop = 0; render(); });
     $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
@@ -145,12 +147,12 @@
     on('#walk-mode', e => { const b = e.target.closest('button'); if (b) walkMode(b.dataset.v); }); on('#walk-back', () => { go('find'); render(); }); on('#walk-next', walkNext);
     $('#wn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#ws').focus(); }); $('#ws').addEventListener('keydown', e => { if (e.key === 'Enter') walkNext(); });
     const finger = () => OT.toast('Please write with the S Pen.');
-    pads.comment = new OT.Pad($('#pad-comment'), { onChange: buttons, onFinger: finger, rows: 4 }); pads.signature = new OT.Pad($('#pad-signature'), { onChange: buttons, onFinger: finger, guides: 'sign', base: 3.8 });
+    pads.comment = new OT.Pad($('#pad-comment'), { onChange: buttons, onFinger: finger, rows: 3 }); pads.signature = new OT.Pad($('#pad-signature'), { onChange: buttons, onFinger: finger, guides: 'sign', base: 3.8 });
     pads.name = new OT.Pad($('#pad-name'), { onFinger: finger, rows: 1 }); pads.spec = new OT.Pad($('#pad-spec'), { onFinger: finger, rows: 1 }); K.pads = pads;
     $$('[data-clear]').forEach(b => b.addEventListener('click', () => pads[b.dataset.clear].clear()));
-    on('#c-undo', () => pads.comment.undo()); on('#c-clear', () => pads.comment.clear()); on('#c-back', () => { if (K.cur.walkIn) go('walk'); else { go('find'); render(); } }); on('#c-next', () => { go('signature'); buttons(); });
-    on('#g-undo', () => pads.signature.undo()); on('#g-clear', () => pads.signature.clear()); on('#g-back', () => go('comment')); on('#g-next', preview);
-    on('#p-msg', () => go('comment')); on('#p-sig', () => go('signature')); on('#p-ok', submit); on('#t-done', reset);
+    on('#c-undo', () => pads.comment.undo()); on('#c-clear', () => pads.comment.clear()); on('#g-undo', () => pads.signature.undo()); on('#g-clear', () => pads.signature.clear());
+    on('#g-back', () => { if (K.cur.walkIn) go('walk'); else { go('find'); render(); } }); on('#g-ok', submit); on('#g-cancel', cancel); on('#t-done', reset);
+    on('#title-pick', e => { const b = e.target.closest('button'); if (b) { K.cur.title = b.dataset.v; showTitle(); } }); on('#walk-title', e => { const b = e.target.closest('button'); if (b) walkTitle(b.dataset.v); });
     S.on('settings', p => { texts(); Object.values(pads).forEach(x => { x.fit(); x.redraw(); }); }); S.on('entries', chips); S.on('sync', chips); S.on('doctors', () => { specChips(); chips(); if (K.screen === 'find') render(); });
     addEventListener('online', chips); addEventListener('offline', chips);
   }

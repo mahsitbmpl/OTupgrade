@@ -2,7 +2,7 @@
 (function (g) {
   'use strict';
   const OT = g.OT = g.OT || {};
-  OT.VERSION = '1.0.0';
+  OT.VERSION = '1.1.0';
 
   /* ---------- small helpers ---------- */
   OT.uid = function () {
@@ -25,17 +25,32 @@
   OT.norm = function (s) { // lowercase, no accents, no punctuation, no leading "Dr"
     return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
       .replace(/[.,'’`"()\[\]\-_/\\:;&+*]+/g, ' ')
-      .replace(/^\s*(ડૉ|ડો|डॉ|डा)\s+/, '').replace(/^\s*(dr|doctor|prof|professor)\s+/, '').replace(/^\s*(dr|doctor)\s+/, '')
+      .replace(/^\s*(ડૉ|ડો|डॉ|डा)\s+/, '').replace(/^\s*(dr|doctor|prof|professor|mr|mrs|ms|miss)\s+/, '').replace(/^\s*(dr|doctor)\s+/, '')
       .replace(/\s+/g, ' ').trim();
   };
   OT.doctorId = (name, spec) => 'd_' + OT.hash(OT.norm(name) + '|' + OT.norm(spec));
   OT.cleanName = s => String(s || '').replace(/\s+/g, ' ').trim();
-  OT.displayName = function (name, drPrefix) {
-    const n = OT.cleanName(name);
-    if (!drPrefix || !n || /^(ડૉ|ડો|डॉ|डा)/.test(n) || /^(doctor|prof|professor|mr|mrs|ms|sr|sister)\b/i.test(n)) return n;
-    if (/^dr\b/i.test(n)) return 'Dr. ' + n.replace(/^dr\b[.\s]*/i, '');
+  /* Titles: Dr. for doctors; Mr./Ms./Mrs. for staff, taken from the list or chosen when signing */
+  const TITLE = { dr: 'Dr.', doctor: 'Dr.', prof: 'Prof.', professor: 'Prof.', mr: 'Mr.', mrs: 'Mrs.', ms: 'Ms.', miss: 'Ms.' };
+  OT.staffList = '';
+  OT.isStaff = function (spec) { // the specialty starts with one of the staff words, e.g. "Admin", "Administration", "HR Dept"
+    const s = OT.norm(spec); if (!s) return false;
+    return OT.staffList.split(',').some(w => { w = OT.norm(w); return w && (w.length < 4 ? s === w || s.startsWith(w + ' ') : s.startsWith(w)); });
+  };
+  OT.splitTitle = function (name, spec) { // -> [title or '', name without title]
+    const n = OT.cleanName(name), m = /^(dr|doctor|prof|professor|mr|mrs|ms|miss)\b(\.?)\s*(?=\S)/i.exec(n);
+    if (!m) return ['', n];
+    const rest = n.slice(m[0].length);
+    if (/^(MR|MS)$/.test(m[1]) && !m[2] && rest !== rest.toUpperCase() && !OT.isStaff(spec)) return ['', n]; // "MS Patel": initials
+    return [TITLE[m[1].toLowerCase()], rest];
+  };
+  OT.displayName = function (name, drPrefix, spec) {
+    const n = OT.cleanName(name), [t, rest] = OT.splitTitle(n, spec);
+    if (t) return t + ' ' + rest;
+    if (!drPrefix || !n || OT.isStaff(spec) || /^(ડૉ|ડો|डॉ|डा)/.test(n) || /^(sr|sister|shri|smt)\b/i.test(n)) return n;
     return 'Dr. ' + n;
   };
+  OT.needsTitle = (name, spec) => OT.isStaff(spec) && !OT.splitTitle(name, spec)[0];
   const r2 = v => Math.round(v * 100) / 100;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   OT.clamp = clamp;

@@ -1,10 +1,10 @@
 /* Precaches the whole app. Change VERSION whenever any file changes, so tablets pick up the update. */
-const VERSION = 'ot-wall-1.0.0';
+const VERSION = 'ot-wall-1.1.0';
 const FILES = [
   './', 'index.html', 'manifest.json', 'css/app.css',
   'fonts/marcellus.woff2', 'fonts/figtree-400.woff2', 'fonts/figtree-600.woff2', 'fonts/figtree-700.woff2',
   'vendor/fflate.js',
-  'js/logo.js', 'js/fontdata.js', 'js/core.js', 'js/poster.js', 'js/db.js', 'js/search.js', 'js/store.js', 'js/sync.js',
+  'js/config.js', 'js/logo.js', 'js/fontdata.js', 'js/core.js', 'js/poster.js', 'js/db.js', 'js/search.js', 'js/store.js', 'js/sync.js',
   'js/pad.js', 'js/ui.js', 'js/kiosk.js', 'js/import.js', 'js/admin.js', 'js/testdata.js', 'js/worker.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'
 ];
