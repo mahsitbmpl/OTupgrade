@@ -3,7 +3,7 @@
   'use strict';
   const OT = g.OT, db = OT.db;
   const DEFAULTS = {
-    tabletId: 1, pin: '', url: '', key: '', allowFinger: false, lowLatency: true, drPrefix: true, dark: false,
+    tabletId: 1, pin: '', url: 'https://script.google.com/macros/s/AKfycbw53FqGw17F2CYAiiLANQVQzwhr_Y1N5FkBEkdB5YrMNnXuwT0UXTJN_wVNchcKo7CN/exec', key: '', allowFinger: false, lowLatency: true, drPrefix: true, dark: false,
     title: 'Operation Theatre Complex Inauguration', subtitle: 'Renovation & Upgradation', date: 'Sunday, 27 December 2026',
     inkColor: 'navy',
     poster: { w: 72, h: 48, unit: 'in', theme: 'white', sort: 'alpha', logo: true, maxPer: 0, onePer: true, dpi: 150, format: 'pdf',
@@ -19,6 +19,7 @@
     async load() {
       const [set, list, metas, inkIds] = await Promise.all([db.get('settings'), db.get('doctors'), db.metas(), db.inkIds()]);
       if (set) S.settings = Object.assign(structuredClone(DEFAULTS), set, { poster: Object.assign({}, DEFAULTS.poster, set.poster) });
+      if (!S.settings.url) S.settings.url = DEFAULTS.url;
       if (list) { S.doctors = list.items; S.listInfo = list.info; }
       metas.forEach(m => S.entries.set(m.id, m)); S.hasInk = new Set(inkIds); S.reindex(); S.remap();
     },
